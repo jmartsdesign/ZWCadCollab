@@ -14,12 +14,12 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 app.UseWebSockets();
 
-app.Map("/ws", async ctx =>
+app.Map("/ws", async (HttpContext ctx) =>
 {
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
     string? doc = null;
-    string machine = ws.RemoteEndPoint?.ToString() ?? "?";
+    string machine = ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
     var buf = new byte[64 * 1024];
     try
     {
@@ -100,14 +100,14 @@ app.Map("/ws", async ctx =>
 
 app.Run("http://0.0.0.0:8765");
 
-static async Task Send(WebSocket ws, object msg)
+async Task Send(WebSocket ws, object msg)
 {
     var b = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(msg));
     if (ws.State == WebSocketState.Open)
         await ws.SendAsync(b, WebSocketMessageType.Text, true, CancellationToken.None);
 }
 
-static async Task Broadcast(string doc, object msg, WebSocket? exclude = null)
+async Task Broadcast(string doc, object msg, WebSocket? exclude = null)
 {
     if (!rooms.TryGetValue(doc, out var set)) return;
     var b = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(msg));

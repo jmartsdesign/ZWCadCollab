@@ -31,14 +31,24 @@ namespace ZWCollab
                 {
                     if (_applier.ApplyingRemote) return;
                     foreach (var id in e.AddedObjects)
-                        _handleLocks.TryLock(((DBObject)id.GetObject()).Handle.ToString());
+                        _handleLocks.TryLock(HandleOf(dm.MdiActiveDocument, (ObjectId)id));
                 };
                 ed.SelectionRemoved += (s, e) =>
                 {
                     if (_applier.ApplyingRemote) return;
                     foreach (var id in e.RemovedObjects)
-                        _handleLocks.Unlock(((DBObject)id.GetObject()).Handle.ToString());
+                        _handleLocks.Unlock(HandleOf(dm.MdiActiveDocument, (ObjectId)id));
                 };
+            }
+        }
+
+        private static string HandleOf(Document doc, ObjectId id)
+        {
+            using (var tr = doc.Database.TransactionManager.StartTransaction())
+            {
+                var handle = tr.GetObject(id, OpenMode.ForRead).Handle.ToString();
+                tr.Commit();
+                return handle;
             }
         }
 
