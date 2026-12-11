@@ -1,0 +1,41 @@
+name: Release build
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build relay (net8.0, self-contained linux + portable win)
+        run: |
+          dotnet publish src/ZWCollab.Relay -c Release -o artifacts/relay
+          dotnet publish src/ZWCollab.Relay -c Release -r win-x64 --self-contained -o artifacts/relay-win
+
+      - name: Build ZWCAD plugin (net48 via ZWCAD NuGet API)
+        run: dotnet build src/ZWCollab.Plugin -c Release -p:UseZwcadNuGet=true -o artifacts/plugin
+
+      - name: Package artifacts
+        run: |
+          cd artifacts
+          tar -czf zwcollab-${{ github.ref_name }}-linux.tar.gz relay
+          zip -qr zwcollab-${{ github.ref_name }}-windows.zip relay-win plugin
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/zwcollab-${{ github.ref_name }}-linux.tar.gz
+            artifacts/zwcollab-${{ github.ref_name }}-windows.zip
+          prerelease: ${{ contains(github.ref_name, '-') }}
