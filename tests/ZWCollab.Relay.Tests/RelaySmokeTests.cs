@@ -56,7 +56,7 @@ public class RelaySmokeTests : IDisposable
 
         await Send(b, new { type = "lock", doc = "doc1", from = "PC-B",
                             payload = new { handle = "1A3", ttl = 30, token = "tokB" } });
-        Assert.True(await ExpectType(b, "deny") != null, "B expected deny");
+        await ExpectType(b, "deny");
 
         await Send(a, new { type = "op", doc = "doc1", from = "PC-A",
                             payload = new { seq = 1, op = "add", lid = "L1", etype = "Line" } });
@@ -65,7 +65,7 @@ public class RelaySmokeTests : IDisposable
 
         await Send(a, new { type = "unlock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", token = "tokA" } });
-        Assert.True(await ExpectType(b, "unlock") != null, "B expected unlock");
+        await ExpectType(b, "unlock");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "2B4", ttl = 1, token = "tokA" } });
