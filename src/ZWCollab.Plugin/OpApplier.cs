@@ -60,7 +60,7 @@ namespace ZWCollab
                     if (obj.XData == null) continue;
                     var arr = OpSerializer.ToList(obj.XData);
                     for (int i = 1; i < arr.Count; i++)
-                        if (arr[i].Code == DxfCode.Text && arr[i - 1].Value as string == OpSerializer.AppName)
+                        if (arr[i].TypeCode == (int)DxfCode.Text && arr[i - 1].Value as string == OpSerializer.AppName)
                             _lidMap[arr[i].Value.ToString()] = id;
                 }
                 tr.Commit();
@@ -129,7 +129,7 @@ namespace ZWCollab
                             if (e == null) break;
                             ApplyProps(e, p["props"] as JObject);
                             e.XData = new ResultBuffer(
-                                new TypedValue((int)DxfCode.Start, OpSerializer.AppName),
+                                new TypedValue((int)DxfCode.ExtendedDataRegAppName, OpSerializer.AppName),
                                 new TypedValue((int)DxfCode.Text, lid));
                             btr.AppendEntity(e);
                             tr.AddNewlyCreatedDBObject(e, true);

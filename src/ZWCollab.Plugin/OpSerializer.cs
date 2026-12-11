@@ -12,7 +12,7 @@ namespace ZWCollab
     {
         public const string AppName = "ZWCOLLAB";
 
-        private static List<TypedValue> ToList(ResultBuffer rb)
+        public static List<TypedValue> ToList(ResultBuffer rb)
         {
             var list = new List<TypedValue>();
             foreach (TypedValue tv in rb) list.Add(tv);
@@ -25,12 +25,12 @@ namespace ZWCollab
             {
                 var arr = ToList(obj.XData);
                 for (int i = 1; i < arr.Count; i++)
-                    if (arr[i].Code == DxfCode.Text && arr[i - 1].Value as string == AppName)
+                    if (arr[i].TypeCode == (int)DxfCode.Text && arr[i - 1].Value as string == AppName)
                         return arr[i].Value.ToString();
             }
             var lid = Guid.NewGuid().ToString();
             obj.XData = new ResultBuffer(
-                new TypedValue((int)DxfCode.Start, AppName),
+                new TypedValue((int)DxfCode.ExtendedDataRegAppName, AppName),
                 new TypedValue((int)DxfCode.Text, lid));
             return lid;
         }
@@ -77,7 +77,7 @@ namespace ZWCollab
                     var pts = new JArray();
                     for (int i = 0; i < pl.NumberOfVertices; i++)
                     {
-                        var p = pl.GetPointAt(i);
+                        var p = pl.GetPoint2dAt(i);
                         pts.Add(new JArray(p.X, p.Y, pl.GetBulgeAt(i)));
                     }
                     return new JObject { ["closed"] = pl.Closed, ["verts"] = pts };
