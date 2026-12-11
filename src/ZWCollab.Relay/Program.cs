@@ -100,14 +100,14 @@ app.Map("/ws", async ctx =>
 
 app.Run("http://0.0.0.0:8765");
 
-static async Task Send(WebSocket ws, object msg)
+async Task Send(WebSocket ws, object msg)
 {
     var b = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(msg));
     if (ws.State == WebSocketState.Open)
         await ws.SendAsync(b, WebSocketMessageType.Text, true, CancellationToken.None);
 }
 
-static async Task Broadcast(string doc, object msg, WebSocket? exclude = null)
+async Task Broadcast(string doc, object msg, WebSocket? exclude = null)
 {
     if (!rooms.TryGetValue(doc, out var set)) return;
     var b = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(msg));
