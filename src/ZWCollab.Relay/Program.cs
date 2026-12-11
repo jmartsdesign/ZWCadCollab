@@ -4,7 +4,10 @@ using System.Text;
 using System.Text.Json;
 
 var token = Environment.GetEnvironmentVariable("ZWCOLLAB_TOKEN") ?? "change-me";
-using var registry = new LockRegistry(ttlSeconds: 30, sweepMs: 5000);
+var lockTtl = int.Parse(Environment.GetEnvironmentVariable("ZWCOLLAB_LOCK_TTL") ?? "30");
+var sweepMs = int.Parse(Environment.GetEnvironmentVariable("ZWCOLLAB_SWEEP_MS") ?? "5000");
+var listenUrl = Environment.GetEnvironmentVariable("ZWCOLLAB_URL") ?? "http://0.0.0.0:8765";
+using var registry = new LockRegistry(ttlSeconds: lockTtl, sweepMs: sweepMs);
 var rooms = new ConcurrentDictionary<string, ConcurrentDictionary<WebSocket, byte>>();
 
 registry.LockExpired += lease => Broadcast(lease.Doc,
@@ -98,7 +101,7 @@ app.Map("/ws", async (HttpContext ctx) =>
     }
 });
 
-app.Run("http://0.0.0.0:8765");
+app.Run(listenUrl);
 
 async Task Send(WebSocket ws, object msg)
 {

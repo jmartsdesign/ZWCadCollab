@@ -1,5 +1,8 @@
 # Two-ZWCAD test checklist
 
+Detailed step-by-step version with expected outputs: see [runbook.md](runbook.md).
+Automated relay coverage (unit + WebSocket smoke test): `tests/ZWCollab.Relay.Tests` (runs in CI).
+
 Setup: shared Dropbox project folder with `_collab/`, relay running on the LAN
 (`ZWCOLLAB_TOKEN` set), same DWG open in both ZWCADs, `ZWCOLLAB STATUS` shows
 the same docId on both sides.
