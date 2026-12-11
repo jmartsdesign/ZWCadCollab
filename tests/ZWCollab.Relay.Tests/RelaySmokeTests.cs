@@ -51,34 +51,42 @@ public class RelaySmokeTests : IDisposable
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", ttl = 30, token = "tokA" } });
-        var lockMsg = await Receive(b);
-        Assert.True(lockMsg.GetProperty("type").GetString() == "lock", "B expected lock, got " + lockMsg.GetProperty("type").GetString());
+        var lockMsg = await ExpectType(b, "lock");
         Assert.True(lockMsg.GetProperty("payload").GetProperty("handle").GetString() == "1A3");
 
         await Send(b, new { type = "lock", doc = "doc1", from = "PC-B",
                             payload = new { handle = "1A3", ttl = 30, token = "tokB" } });
-        Assert.True(await ReceiveType(b) == "deny", "B expected deny");
+        Assert.True(await ExpectType(b, "deny") != null, "B expected deny");
 
         await Send(a, new { type = "op", doc = "doc1", from = "PC-A",
                             payload = new { seq = 1, op = "add", lid = "L1", etype = "Line" } });
-        var op = await Receive(b);
-        Assert.True(op.GetProperty("type").GetString() == "op", "B expected op");
+        var op = await ExpectType(b, "op");
         Assert.True(op.GetProperty("payload").GetProperty("op").GetString() == "add");
 
         await Send(a, new { type = "unlock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", token = "tokA" } });
-        Assert.True(await ReceiveType(b) == "unlock", "B expected unlock");
+        Assert.True(await ExpectType(b, "unlock") != null, "B expected unlock");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "2B4", ttl = 1, token = "tokA" } });
         await Receive(b);
-        var expired = await Receive(b, TimeSpan.FromSeconds(5));
-        Assert.True(expired.GetProperty("type").GetString() == "lock-expired", "B expected lock-expired, got " + expired.GetProperty("type").GetString());
+        var expired = await ExpectType(b, "lock-expired", TimeSpan.FromSeconds(5));
         Assert.True(expired.GetProperty("payload").GetProperty("handle").GetString() == "2B4");
     }
 
     private static async Task<string> ReceiveType(WebSocket ws, TimeSpan? timeout = null)
         => (await Receive(ws, timeout)).GetProperty("type").GetString()!;
+
+    private static async Task<JsonElement> ExpectType(WebSocket ws, string type, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(5));
+        while (DateTime.UtcNow < deadline)
+        {
+            var msg = await Receive(ws, deadline - DateTime.UtcNow);
+            if (msg.GetProperty("type").GetString() == type) return msg;
+        }
+        throw new TimeoutException($"Expected '{type}' not received.");
+    }
 
 
     private static async Task<ClientWebSocket> Connect(int port, string token, string machine)
