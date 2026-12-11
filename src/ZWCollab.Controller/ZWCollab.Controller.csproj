@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ZWCollab.Controller</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NetOffice.ZwcadApi" Version="1.0.0" />
+  </ItemGroup>
+</Project>
