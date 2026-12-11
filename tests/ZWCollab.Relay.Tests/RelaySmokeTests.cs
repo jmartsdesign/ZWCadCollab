@@ -33,52 +33,54 @@ public class RelaySmokeTests : IDisposable
     [Fact]
     public async Task FullFlow_AuthJoinLockOpUnlockExpiry()
     {
-        await using var a = await Connect(_port, Token, "PC-A");
-        await using var b = await Connect(_port, Token, "PC-B");
+        using var a = await Connect(_port, Token, "PC-A");
+        using var b = await Connect(_port, Token, "PC-B");
 
         await Send(a, new { type = "hello", token = Token, machine = "PC-A" });
         await Send(b, new { type = "hello", token = Token, machine = "PC-B" });
-        Assert.Equal("welcome", (await Receive(a))["type"].GetString());
-        Assert.Equal("welcome", (await Receive(b))["type"].GetString());
+        Assert.True(await ReceiveType(a) == "welcome");
+        Assert.True(await ReceiveType(b) == "welcome");
 
-        await using var bad = new ClientWebSocket();
+        using var bad = new ClientWebSocket();
         await bad.ConnectAsync(new Uri($"ws://127.0.0.1:{_port}/ws"), CancellationToken.None);
         await Send(bad, new { type = "hello", token = "wrong", machine = "PC-X" });
-        Assert.Equal("error", (await Receive(bad))["type"].GetString());
+        Assert.True(await ReceiveType(bad) == "error");
 
         await Send(a, new { type = "join", doc = "doc1" });
         await Send(b, new { type = "join", doc = "doc1" });
-        Assert.Equal("peer-joined", (await Receive(a))["type"].GetString());
-        Assert.Equal("peer-joined", (await Receive(b))["type"].GetString());
+        Assert.True(await ReceiveType(a) == "peer-joined");
+        Assert.True(await ReceiveType(b) == "peer-joined");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", ttl = 30, token = "tokA" } });
         var lockMsg = await Receive(b);
-        Assert.Equal("lock", lockMsg["type"].GetString());
-        Assert.Equal("1A3", lockMsg["payload"]["handle"].GetString());
+        Assert.True(lockMsg.GetProperty("type").GetString() == "lock");
+        Assert.True(lockMsg.GetProperty("payload").GetProperty("handle").GetString() == "1A3");
 
         await Send(b, new { type = "lock", doc = "doc1", from = "PC-B",
                             payload = new { handle = "1A3", ttl = 30, token = "tokB" } });
-        var deny = await Receive(b);
-        Assert.Equal("deny", deny["type"].GetString());
+        Assert.True(await ReceiveType(b) == "deny");
 
         await Send(a, new { type = "op", doc = "doc1", from = "PC-A",
                             payload = new { seq = 1, op = "add", lid = "L1", etype = "Line" } });
         var op = await Receive(b);
-        Assert.Equal("op", op["type"].GetString());
-        Assert.Equal("add", op["payload"]["op"].GetString());
+        Assert.True(op.GetProperty("type").GetString() == "op");
+        Assert.True(op.GetProperty("payload").GetProperty("op").GetString() == "add");
 
         await Send(a, new { type = "unlock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", token = "tokA" } });
-        Assert.Equal("unlock", (await Receive(b))["type"].GetString());
+        Assert.True(await ReceiveType(b) == "unlock");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "2B4", ttl = 1, token = "tokA" } });
         await Receive(b);
         var expired = await Receive(b, TimeSpan.FromSeconds(5));
-        Assert.Equal("lock-expired", expired["type"].GetString());
-        Assert.Equal("2B4", expired["payload"]["handle"].GetString());
+        Assert.True(expired.GetProperty("type").GetString() == "lock-expired");
+        Assert.True(expired.GetProperty("payload").GetProperty("handle").GetString() == "2B4");
     }
+
+    private static async Task<string> ReceiveType(WebSocket ws, TimeSpan? timeout = null)
+        => (await Receive(ws, timeout)).GetProperty("type").GetString()!;
 
     private static async Task<ClientWebSocket> Connect(int port, string token, string machine)
     {
