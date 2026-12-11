@@ -36,6 +36,8 @@ See `tests/checklist.md` for the full verification checklist.
 
 Edição colaborativa no ZWCAD (ficheiros DWG de arquitetura) numa rede local interna (LAN), usando o Dropbox como camada de persistência.
 
+📖 Guia completo passo a passo: [docs/INSTRUCOES.md](docs/INSTRUCOES.md)
+
 ### Início rápido (compilar a partir do código)
 
 Requisitos: Windows com **.NET 8 SDK** instalado. Não é preciso o Developer Pack do .NET Framework 4.8 — as reference assemblies vêm do pacote NuGet.
