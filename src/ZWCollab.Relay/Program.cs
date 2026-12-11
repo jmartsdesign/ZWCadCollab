@@ -10,7 +10,7 @@ var listenUrl = Environment.GetEnvironmentVariable("ZWCOLLAB_URL") ?? "http://0.
 using var registry = new LockRegistry(ttlSeconds: lockTtl, sweepMs: sweepMs);
 var rooms = new ConcurrentDictionary<string, ConcurrentDictionary<WebSocket, byte>>();
 
-registry.LockExpired += lease => Broadcast(lease.Doc,
+registry.LockExpired += lease => _ = Broadcast(lease.Doc,
     new { type = "lock-expired", payload = new { handle = lease.Handle } });
 
 var builder = WebApplication.CreateBuilder(args);
