@@ -48,8 +48,8 @@ public class RelaySmokeTests : IDisposable
 
         await Send(a, new { type = "join", doc = "doc1" });
         await Send(b, new { type = "join", doc = "doc1" });
+        // peer-joined is broadcast to everyone except the joiner, so only A sees it
         Assert.True(await ReceiveType(a) == "peer-joined");
-        Assert.True(await ReceiveType(b) == "peer-joined");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", ttl = 30, token = "tokA" } });
