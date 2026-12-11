@@ -19,7 +19,7 @@ app.Map("/ws", async (HttpContext ctx) =>
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
     using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
     string? doc = null;
-    string machine = ctx.Connection.RemoteEndPoint?.ToString() ?? "?";
+    string machine = ctx.Connection.RemoteIpAddress?.ToString() ?? "?";
     var buf = new byte[64 * 1024];
     try
     {
