@@ -6,6 +6,6 @@
     <AssemblyName>ZWCollab.Controller</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NetOffice.ZwcadApi" Version="1.0.0" />
+    <PackageReference Include="ZWCAD.NetApi" Version="20.26.0" />
   </ItemGroup>
 </Project>
