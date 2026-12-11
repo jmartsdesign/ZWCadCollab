@@ -1,5 +1,5 @@
-$ErrorActionPreference = "Stop"
 param([switch]$BuildController)
+$ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $out  = Join-Path $root "artifacts"
 
