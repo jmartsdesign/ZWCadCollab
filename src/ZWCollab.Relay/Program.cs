@@ -70,8 +70,8 @@ app.Map("/ws", async (HttpContext ctx) =>
                     var tk = p.GetProperty("token").GetString()!;
                     var renew = msg.TryGetProperty("renew", out var rn) && rn.GetBoolean();
                     var ok = renew
-                        ? registry.Renew(doc!, handle, tk)
-                        : registry.TryAcquire(doc!, handle, machine, tk, out _);
+                        ? registry.Renew(doc!, handle, tk, ttl)
+                        : registry.TryAcquire(doc!, handle, machine, tk, out _, ttl);
                     if (doc != null)
                         await Broadcast(doc, ok
                             ? JsonSerializer.Deserialize<JsonElement>(sb.ToString())

@@ -29,14 +29,15 @@ public class LockRegistry : IDisposable
 
     private static string Key(string doc, string handle) => doc + "|" + handle;
 
-    public bool TryAcquire(string doc, string handle, string owner, string token, out LockLease lease)
+    public bool TryAcquire(string doc, string handle, string owner, string token, out LockLease lease, int? ttlSeconds = null)
     {
         lease = null!;
         var now = DateTime.UtcNow;
+        var ttl = ttlSeconds ?? _ttlSeconds;
         var candidate = new LockLease
         {
             Doc = doc, Handle = handle, Owner = owner, Token = token,
-            AcquiredUtc = now, ExpiresUtc = now.AddSeconds(_ttlSeconds)
+            AcquiredUtc = now, ExpiresUtc = now.AddSeconds(ttl)
         };
         var key = Key(doc, handle);
         if (_locks.TryGetValue(key, out var existing) && existing.ExpiresUtc > now && existing.Token != token)
@@ -46,11 +47,11 @@ public class LockRegistry : IDisposable
         return true;
     }
 
-    public bool Renew(string doc, string handle, string token)
+    public bool Renew(string doc, string handle, string token, int? ttlSeconds = null)
     {
         if (!_locks.TryGetValue(Key(doc, handle), out var lease)) return false;
         if (lease.Token != token) return false;
-        lease.ExpiresUtc = DateTime.UtcNow.AddSeconds(_ttlSeconds);
+        lease.ExpiresUtc = DateTime.UtcNow.AddSeconds(ttlSeconds ?? _ttlSeconds);
         return true;
     }
 
