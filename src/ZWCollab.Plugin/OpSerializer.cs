@@ -86,7 +86,7 @@ namespace ZWCollab
                                          ["height"] = t.Height, ["rot"] = t.Rotation, ["style"] = SymbolName(t.Database, t.TextStyle) };
                 case MText m:
                     return new JObject { ["contents"] = m.Contents, ["pos"] = P3(m.Location),
-                                         ["height"] = m.TextHeight, ["style"] = SymbolName(m.Database, m.TextStyle) };
+                                         ["height"] = m.TextHeight, ["style"] = SymbolName(m.Database, m.TextStyleId) };
                 case BlockReference br:
                     return new JObject { ["block"] = br.Name, ["pos"] = P3(br.Position),
                                          ["scale"] = br.ScaleFactors.X, ["rot"] = br.Rotation };
