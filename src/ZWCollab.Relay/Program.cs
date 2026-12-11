@@ -11,7 +11,7 @@ using var registry = new LockRegistry(ttlSeconds: lockTtl, sweepMs: sweepMs);
 var rooms = new ConcurrentDictionary<string, ConcurrentDictionary<WebSocket, byte>>();
 
 registry.LockExpired += lease => Broadcast(lease.Doc,
-    new { type = "lock-expired", payload = new { lease.Handle } });
+    new { type = "lock-expired", payload = new { handle = lease.Handle } });
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
