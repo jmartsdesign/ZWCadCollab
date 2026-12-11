@@ -15,7 +15,7 @@ Inspired by [OpenCollaborationPlatform/CollaborativeFC](https://github.com/OpenC
 | `src/ZWCollab.Relay` | .NET 8 WebSocket relay (rooms per document, per-handle lock registry with janitor, LAN-only) |
 | `src/ZWCollab.Plugin` | .NET Framework 4.8 class library loaded in ZWCAD with `NETLOAD`; command `ZWCOLLAB` |
 | `src/ZWCollab.Controller` | Optional external COM controller (NetOffice) that locks/unlocks handles on selection change |
-| `build.ps1` | Builds relay + plugin + controller into `artifacts/` |
+| `build.ps1` | Builds relay + plugin into `artifacts/` (`-BuildController` adds the optional COM controller) |
 | `tests/checklist.md` | Two-ZWCAD test checklist |
 
 ## Quick start
