@@ -8,7 +8,11 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
-  <ItemGroup>
+  <!-- CI builds without a ZWCAD install use the NuGet API package: -p:UseZwcadNuGet=true -->
+  <ItemGroup Condition="'$(UseZwcadNuGet)' == 'true'">
+    <PackageReference Include="ZWCAD.NetApi" Version="20.26.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseZwcadNuGet)' != 'true'">
     <!-- Adjust HintPath to the installed ZWCAD version (2024/2025/2026) -->
     <Reference Include="ZwManaged">
       <HintPath>C:\Program Files\ZWSOFT\ZWCAD 2025\ZwManaged.dll</HintPath>

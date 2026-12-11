@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build relay
+        run: dotnet build src/ZWCollab.Relay -c Release
+
+      - name: Run relay tests
+        run: dotnet test tests/ZWCollab.Relay.Tests -c Release
+
+      - name: Build ZWCAD plugin (NuGet ZWCAD API, no local ZWCAD install needed)
+        run: dotnet build src/ZWCollab.Plugin -c Release -p:UseZwcadNuGet=true
