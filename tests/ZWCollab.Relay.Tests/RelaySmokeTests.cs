@@ -36,8 +36,6 @@ public class RelaySmokeTests : IDisposable
         using var a = await Connect(_port, Token, "PC-A");
         using var b = await Connect(_port, Token, "PC-B");
 
-        await Send(a, new { type = "hello", token = Token, machine = "PC-A" });
-        await Send(b, new { type = "hello", token = Token, machine = "PC-B" });
         Assert.True(await ReceiveType(a) == "welcome");
         Assert.True(await ReceiveType(b) == "welcome");
 
