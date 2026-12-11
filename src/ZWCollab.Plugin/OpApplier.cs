@@ -58,9 +58,10 @@ namespace ZWCollab
                 {
                     var obj = tr.GetObject(id, OpenMode.ForRead);
                     if (obj.XData == null) continue;
-                    for (int i = 1; i < obj.XData.Length; i++)
-                        if (obj.XData[i].Code == DxfCode.Text && obj.XData[i - 1].Value as string == OpSerializer.AppName)
-                            _lidMap[obj.XData[i].Value.ToString()] = id;
+                    var arr = OpSerializer.ToList(obj.XData);
+                    for (int i = 1; i < arr.Count; i++)
+                        if (arr[i].Code == DxfCode.Text && arr[i - 1].Value as string == OpSerializer.AppName)
+                            _lidMap[arr[i].Value.ToString()] = id;
                 }
                 tr.Commit();
             }
@@ -156,8 +157,8 @@ namespace ZWCollab
             switch (p["etype"]?.ToString())
             {
                 case "Line": return new Line(P(p["data"]["start"]), P(p["data"]["end"]));
-                case "Circle": return new Circle(P(p["data"]["center"]), P(p["data"]["normal"]), (double)p["data"]["radius"]);
-                case "Arc": return new Arc(P(p["data"]["center"]), (double)p["data"]["radius"], (double)p["data"]["start"], (double)p["data"]["end"], P(p["data"]["normal"]));
+                case "Circle": return new Circle(P(p["data"]["center"]), V(p["data"]["normal"]), (double)p["data"]["radius"]);
+                case "Arc": return new Arc(P(p["data"]["center"]), V(p["data"]["normal"]), (double)p["data"]["radius"], (double)p["data"]["start"], (double)p["data"]["end"]);
                 case "DBText":
                 {
                     var t = new DBText { TextString = (string)p["data"]["text"], Position = P(p["data"]["pos"]),
@@ -204,6 +205,7 @@ namespace ZWCollab
         }
 
         private static Point3d P(JToken t) => new Point3d((double)t[0], (double)t[1], (double)t[2]);
+        private static Vector3d V(JToken t) => new Vector3d((double)t[0], (double)t[1], (double)t[2]);
         private void Msg(string m) => _doc?.Editor.WriteMessage("\n" + m + "\n");
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
@@ -11,16 +12,21 @@ namespace ZWCollab
     {
         public const string AppName = "ZWCOLLAB";
 
+        private static List<TypedValue> ToList(ResultBuffer rb)
+        {
+            var list = new List<TypedValue>();
+            foreach (TypedValue tv in rb) list.Add(tv);
+            return list;
+        }
+
         public static string EnsureLid(DBObject obj)
         {
             if (obj.XData != null)
             {
-                for (int i = 0; i < obj.XData.Length; i++)
-                {
-                    var tv = obj.XData[i];
-                    if (tv.Code == DxfCode.Text && i > 0 && obj.XData[i - 1].Value as string == AppName)
-                        return tv.Value.ToString();
-                }
+                var arr = ToList(obj.XData);
+                for (int i = 1; i < arr.Count; i++)
+                    if (arr[i].Code == DxfCode.Text && arr[i - 1].Value as string == AppName)
+                        return arr[i].Value.ToString();
             }
             var lid = Guid.NewGuid().ToString();
             obj.XData = new ResultBuffer(
@@ -63,24 +69,24 @@ namespace ZWCollab
                 case Line l:
                     return new JObject { ["start"] = P3(l.StartPoint), ["end"] = P3(l.EndPoint) };
                 case Circle c:
-                    return new JObject { ["center"] = P3(c.Center), ["radius"] = c.Radius, ["normal"] = P3(c.Normal) };
+                    return new JObject { ["center"] = P3(c.Center), ["radius"] = c.Radius, ["normal"] = V3(c.Normal) };
                 case Arc a:
                     return new JObject { ["center"] = P3(a.Center), ["radius"] = a.Radius,
-                                         ["start"] = a.StartAngle, ["end"] = a.EndAngle, ["normal"] = P3(a.Normal) };
+                                         ["start"] = a.StartAngle, ["end"] = a.EndAngle, ["normal"] = V3(a.Normal) };
                 case Polyline pl:
                     var pts = new JArray();
                     for (int i = 0; i < pl.NumberOfVertices; i++)
                     {
-                        var p = pl.GetPointAt2d(i);
+                        var p = pl.GetPointAt(i);
                         pts.Add(new JArray(p.X, p.Y, pl.GetBulgeAt(i)));
                     }
                     return new JObject { ["closed"] = pl.Closed, ["verts"] = pts };
                 case DBText t:
                     return new JObject { ["text"] = t.TextString, ["pos"] = P3(t.Position),
-                                         ["height"] = t.Height, ["rot"] = t.Rotation, ["style"] = t.TextStyle };
+                                         ["height"] = t.Height, ["rot"] = t.Rotation, ["style"] = SymbolName(t.Database, t.TextStyle) };
                 case MText m:
                     return new JObject { ["contents"] = m.Contents, ["pos"] = P3(m.Location),
-                                         ["height"] = m.TextHeight, ["style"] = m.TextStyle };
+                                         ["height"] = m.TextHeight, ["style"] = SymbolName(m.Database, m.TextStyle) };
                 case BlockReference br:
                     return new JObject { ["block"] = br.Name, ["pos"] = P3(br.Position),
                                          ["scale"] = br.ScaleFactors.X, ["rot"] = br.Rotation };
@@ -90,6 +96,19 @@ namespace ZWCollab
         }
 
         private static JArray P3(Point3d p) => new JArray(p.X, p.Y, p.Z);
+        private static JArray V3(Vector3d v) => new JArray(v.X, v.Y, v.Z);
+
+        private static string SymbolName(Database db, ObjectId id)
+        {
+            if (id.IsNull) return "Standard";
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var obj = tr.GetObject(id, OpenMode.ForRead);
+                var name = obj is SymbolTableRecord rec ? rec.Name : id.ToString();
+                tr.Commit();
+                return name;
+            }
+        }
 
         public static string DocId(string docPath, string collabDir)
         {

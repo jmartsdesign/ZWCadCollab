@@ -31,13 +31,13 @@ namespace ZWCollab
                 {
                     if (_applier.ApplyingRemote) return;
                     foreach (var id in e.AddedObjects)
-                        _handleLocks.TryLock(((DBObject)id.GetObject()).Handle.ToString());
+                        _handleLocks.TryLock(((DBObject)((ObjectId)id).GetObject()).Handle.ToString());
                 };
                 ed.SelectionRemoved += (s, e) =>
                 {
                     if (_applier.ApplyingRemote) return;
                     foreach (var id in e.RemovedObjects)
-                        _handleLocks.Unlock(((DBObject)id.GetObject()).Handle.ToString());
+                        _handleLocks.Unlock(((DBObject)((ObjectId)id).GetObject()).Handle.ToString());
                 };
             }
         }
