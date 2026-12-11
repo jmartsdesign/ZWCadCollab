@@ -36,49 +36,50 @@ public class RelaySmokeTests : IDisposable
         using var a = await Connect(_port, Token, "PC-A");
         using var b = await Connect(_port, Token, "PC-B");
 
-        Assert.True(await ReceiveType(a) == "welcome");
-        Assert.True(await ReceiveType(b) == "welcome");
+        Assert.True(await ReceiveType(a) == "welcome", "A did not get welcome");
+        Assert.True(await ReceiveType(b) == "welcome", "B did not get welcome");
 
         using var bad = new ClientWebSocket();
         await bad.ConnectAsync(new Uri($"ws://127.0.0.1:{_port}/ws"), CancellationToken.None);
         await Send(bad, new { type = "hello", token = "wrong", machine = "PC-X" });
-        Assert.True(await ReceiveType(bad) == "error");
+        Assert.True(await ReceiveType(bad) == "error", "bad token did not get error");
 
         await Send(a, new { type = "join", doc = "doc1" });
         await Send(b, new { type = "join", doc = "doc1" });
         // peer-joined is broadcast to everyone except the joiner, so only A sees it
-        Assert.True(await ReceiveType(a) == "peer-joined");
+        Assert.True(await ReceiveType(a) == "peer-joined", "A expected peer-joined");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", ttl = 30, token = "tokA" } });
         var lockMsg = await Receive(b);
-        Assert.True(lockMsg.GetProperty("type").GetString() == "lock");
+        Assert.True(lockMsg.GetProperty("type").GetString() == "lock", "B expected lock, got " + lockMsg.GetProperty("type").GetString());
         Assert.True(lockMsg.GetProperty("payload").GetProperty("handle").GetString() == "1A3");
 
         await Send(b, new { type = "lock", doc = "doc1", from = "PC-B",
                             payload = new { handle = "1A3", ttl = 30, token = "tokB" } });
-        Assert.True(await ReceiveType(b) == "deny");
+        Assert.True(await ReceiveType(b) == "deny", "B expected deny");
 
         await Send(a, new { type = "op", doc = "doc1", from = "PC-A",
                             payload = new { seq = 1, op = "add", lid = "L1", etype = "Line" } });
         var op = await Receive(b);
-        Assert.True(op.GetProperty("type").GetString() == "op");
+        Assert.True(op.GetProperty("type").GetString() == "op", "B expected op");
         Assert.True(op.GetProperty("payload").GetProperty("op").GetString() == "add");
 
         await Send(a, new { type = "unlock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "1A3", token = "tokA" } });
-        Assert.True(await ReceiveType(b) == "unlock");
+        Assert.True(await ReceiveType(b) == "unlock", "B expected unlock");
 
         await Send(a, new { type = "lock", doc = "doc1", from = "PC-A",
                             payload = new { handle = "2B4", ttl = 1, token = "tokA" } });
         await Receive(b);
         var expired = await Receive(b, TimeSpan.FromSeconds(5));
-        Assert.True(expired.GetProperty("type").GetString() == "lock-expired");
+        Assert.True(expired.GetProperty("type").GetString() == "lock-expired", "B expected lock-expired, got " + expired.GetProperty("type").GetString());
         Assert.True(expired.GetProperty("payload").GetProperty("handle").GetString() == "2B4");
     }
 
     private static async Task<string> ReceiveType(WebSocket ws, TimeSpan? timeout = null)
         => (await Receive(ws, timeout)).GetProperty("type").GetString()!;
+
 
     private static async Task<ClientWebSocket> Connect(int port, string token, string machine)
     {

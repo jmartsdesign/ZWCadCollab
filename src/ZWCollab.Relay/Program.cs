@@ -72,10 +72,15 @@ app.Map("/ws", async (HttpContext ctx) =>
                     var ok = renew
                         ? registry.Renew(doc!, handle, tk, ttl)
                         : registry.TryAcquire(doc!, handle, machine, tk, out _, ttl);
-                    if (doc != null)
-                        await Broadcast(doc, ok
-                            ? JsonSerializer.Deserialize<JsonElement>(sb.ToString())
-                            : new { type = "deny", payload = new { handle, by = machine } }, ws);
+                    if (ok)
+                    {
+                        if (doc != null)
+                            await Broadcast(doc, JsonSerializer.Deserialize<JsonElement>(sb.ToString()), ws);
+                    }
+                    else
+                    {
+                        await Send(ws, new { type = "deny", payload = new { handle, by = machine } });
+                    }
                     break;
                 }
 
