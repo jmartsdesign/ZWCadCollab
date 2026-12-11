@@ -18,8 +18,10 @@ jobs:
       - name: Build relay
         run: dotnet build src/ZWCollab.Relay -c Release
 
-      - name: Run relay tests
+      - name: Run relay tests (unit + smoke; smoke boots the relay on a local port)
         run: dotnet test tests/ZWCollab.Relay.Tests -c Release
+        env:
+          RELAY_DLL: ${{ github.workspace }}/src/ZWCollab.Relay/bin/Release/net8.0/ZWCollab.Relay.dll
 
       - name: Build ZWCAD plugin (NuGet ZWCAD API, no local ZWCAD install needed)
         run: dotnet build src/ZWCollab.Plugin -c Release -p:UseZwcadNuGet=true

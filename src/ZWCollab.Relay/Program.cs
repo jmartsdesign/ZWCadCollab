@@ -4,11 +4,14 @@ using System.Text;
 using System.Text.Json;
 
 var token = Environment.GetEnvironmentVariable("ZWCOLLAB_TOKEN") ?? "change-me";
-using var registry = new LockRegistry(ttlSeconds: 30, sweepMs: 5000);
+var lockTtl = int.Parse(Environment.GetEnvironmentVariable("ZWCOLLAB_LOCK_TTL") ?? "30");
+var sweepMs = int.Parse(Environment.GetEnvironmentVariable("ZWCOLLAB_SWEEP_MS") ?? "5000");
+var listenUrl = Environment.GetEnvironmentVariable("ZWCOLLAB_URL") ?? "http://0.0.0.0:8765";
+using var registry = new LockRegistry(ttlSeconds: lockTtl, sweepMs: sweepMs);
 var rooms = new ConcurrentDictionary<string, ConcurrentDictionary<WebSocket, byte>>();
 
 registry.LockExpired += lease => Broadcast(lease.Doc,
-    new { type = "lock-expired", payload = new { lease.Handle } });
+    new { type = "lock-expired", payload = new { handle = lease.Handle } });
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
@@ -67,12 +70,17 @@ app.Map("/ws", async (HttpContext ctx) =>
                     var tk = p.GetProperty("token").GetString()!;
                     var renew = msg.TryGetProperty("renew", out var rn) && rn.GetBoolean();
                     var ok = renew
-                        ? registry.Renew(doc!, handle, tk)
-                        : registry.TryAcquire(doc!, handle, machine, tk, out _);
-                    if (doc != null)
-                        await Broadcast(doc, ok
-                            ? JsonSerializer.Deserialize<JsonElement>(sb.ToString())
-                            : new { type = "deny", payload = new { handle, by = machine } }, ws);
+                        ? registry.Renew(doc!, handle, tk, ttl)
+                        : registry.TryAcquire(doc!, handle, machine, tk, out _, ttl);
+                    if (ok)
+                    {
+                        if (doc != null)
+                            await Broadcast(doc, JsonSerializer.Deserialize<JsonElement>(sb.ToString()), ws);
+                    }
+                    else
+                    {
+                        await Send(ws, new { type = "deny", payload = new { handle, by = machine } });
+                    }
                     break;
                 }
 
@@ -98,7 +106,7 @@ app.Map("/ws", async (HttpContext ctx) =>
     }
 });
 
-app.Run("http://0.0.0.0:8765");
+app.Run(listenUrl);
 
 async Task Send(WebSocket ws, object msg)
 {
